@@ -1,5 +1,5 @@
 -- midi player client by chloespacedout
--- version 1.5
+-- version 1.6
 
 --#REGION global
 --#REGION setup
@@ -28,7 +28,8 @@ local midiPlayer = {
     songTree = {},
     pingQueue = {},
     pageSize = 20,
-    volume = 0.5,
+    songNameLength = 100,
+    volume = 0.2,
     pingSize = 450,
     limitRoleback = 5,
     localMode = false,
@@ -48,8 +49,8 @@ local function padNumber(num, length)
 end
 
 local function msToTimeString(val)
-    local seconds = padNumber(math.floor(val/1000) % 60,2)
-    local minutes = padNumber(math.floor(val/(1000 * 60)) % 60,2)
+    local seconds = padNumber(math.floor(val/1000) % 60, 2)
+    local minutes = padNumber(math.floor(val/(1000 * 60)) % 60, 2)
 
 
     return minutes .. ":" .. seconds
@@ -146,8 +147,8 @@ local lastItemSlot = clientEntity:getNbt().SelectedItemSlot
 function events.tick()
     local currentItemSlot = clientEntity:getNbt().SelectedItemSlot
     local songName = midiPlayer.activeSong
-    if songName and string.len(songName) > 40 then
-        songName = string.sub(songName,0,40) .. "..."
+    if songName and string.len(songName) > midiPlayer.songNameLength then
+        songName = string.sub(songName, 0, midiPlayer.songNameLength) .. "..."
     end
     if midiPlayer.instance then
         if (midiPlayer.instance.activeSong and midiPlayer.instance.songs[midiPlayer.activeSong]) or midiPlayer.instance.songs[midiPlayer.activeSong] then
@@ -570,8 +571,8 @@ local function generateSongSelector()
             if playStateLookup[playState] then
                 stateIndicator = playStateLookup[playState](name,colour)
             end
-            if string.len(name) > 40 then
-                name = string.sub(name,0,40) .. "..."
+            if string.len(name) > midiPlayer.songNameLength then
+                name = string.sub(name, 0, midiPlayer.songNameLength) .. "..."
             end
             local currentPage = math.floor((k + foldersOnPage - 1) / midiPlayer.pageSize)
             if currentPage == selectedPage then
@@ -816,6 +817,8 @@ function midiPlayer.getMidiData(directory)
             end
         end
     end
+    table.sort(directory.songIndex)
+    table.sort(directory.childrenIndex, function(a, b) return a.name < b.name end)
 end
 
 if not playerConfig.directory:find("%.[^.]-$") then
